@@ -1,0 +1,21 @@
+{
+  "name": "@reelrank/web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Next.js frontend for ReelRank",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "next lint",
+    "clean": "rm -rf .next"
+  },
+  "dependencies": {
+    "@reelrank/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.0"
+  }
+}

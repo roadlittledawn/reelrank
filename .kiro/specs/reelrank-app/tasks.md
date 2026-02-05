@@ -1,0 +1,323 @@
+# Implementation Plan: ReelRank
+
+## Overview
+
+This implementation plan breaks down the ReelRank application into incremental coding tasks. Each task builds on previous work, ensuring no orphaned code. The monorepo uses pnpm workspaces with three packages: `web` (Next.js frontend), `api` (GraphQL backend), and `shared` (common types).
+
+## Tasks
+
+- [x] 1. Initialize monorepo structure and shared package
+  - [x] 1.1 Set up pnpm workspace with root package.json and pnpm-workspace.yaml
+    - Configure workspaces for packages/web, packages/api, packages/shared
+    - Add shared dev dependencies (TypeScript, ESLint, Prettier)
+    - Create tsconfig.base.json with shared compiler options
+    - _Requirements: 10.5, 11.1_
+  - [x] 1.2 Create shared package with TypeScript types
+    - Define MediaType enum, ListVisibility enum
+    - Define shared interfaces: MediaItem, Ranking, List, Watchlist, User
+    - Define error codes and constants
+    - _Requirements: 10.1_
+
+- [ ] 2. Set up GraphQL API package foundation
+  - [ ] 2.1 Initialize API package with Fastify and Mercurius
+    - Set up package.json with dependencies (fastify, mercurius, @fastify/cors)
+    - Configure TypeScript for the API package
+    - Create basic Fastify server with health check endpoint
+    - _Requirements: 10.5_
+  - [ ] 2.2 Set up MongoDB connection
+    - Add mongoose dependency and configure connection
+    - Create connection utility with environment variable support
+    - Add connection error handling
+    - _Requirements: 10.6_
+  - [ ] 2.3 Create MongoDB models
+    - Implement User model with email, passwordHash, googleId, displayName
+    - Implement Ranking model with userId, tmdbId, mediaType, score indexes
+    - Implement List model with items array and visibility
+    - Implement Watchlist model with userId unique index
+    - _Requirements: 4.1, 5.1, 6.5_
+
+- [ ] 3. Implement authentication system
+  - [ ] 3.1 Create AuthService with password hashing and JWT generation
+    - Implement password hashing with bcrypt
+    - Implement JWT generation and validation
+    - Implement register, login, validateToken methods
+    - _Requirements: 1.1, 1.3, 1.6_
+  - [ ]\* 3.2 Write property tests for JWT validation
+    - **Property 4: JWT Validation Correctness**
+    - **Validates: Requirements 1.6, 10.3**
+  - [ ] 3.3 Create auth middleware for GraphQL context
+    - Extract JWT from Authorization header
+    - Validate token and attach user to context
+    - Handle missing/invalid tokens gracefully
+    - _Requirements: 1.6, 10.3_
+  - [ ]\* 3.4 Write property tests for authentication error opacity
+    - **Property 5: Authentication Error Opacity**
+    - **Validates: Requirements 1.8**
+  - [ ] 3.5 Create auth GraphQL resolvers
+    - Implement register mutation
+    - Implement login mutation
+    - Implement me query
+    - _Requirements: 1.1, 1.3, 10.2_
+
+- [ ] 4. Checkpoint - Ensure auth tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [ ] 5. Implement TMDB integration service
+  - [ ] 5.1 Create TMDBService for API communication
+    - Implement searchMulti, searchMovies, searchTV methods
+    - Implement getMovieDetails, getTVDetails methods
+    - Implement getMovieRecommendations, getTVRecommendations methods
+    - Add response transformation to internal format
+    - _Requirements: 2.1, 9.1, 9.2_
+  - [ ]\* 5.2 Write property tests for TMDB response transformation
+    - **Property 17: TMDB Response Transformation**
+    - **Validates: Requirements 9.1**
+  - [ ] 5.3 Implement image URL construction utility
+    - Create function to build TMDB image URLs with size parameter
+    - Support poster, backdrop, and profile image types
+    - _Requirements: 9.4_
+  - [ ]\* 5.4 Write property tests for image URL construction
+    - **Property 18: Image URL Construction**
+    - **Validates: Requirements 9.4**
+  - [ ] 5.5 Create media GraphQL resolvers
+    - Implement searchMedia query with filters
+    - Implement getMediaDetails query
+    - Implement getTrending query
+    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 3.1, 3.2_
+
+- [ ] 6. Implement ranking system
+  - [ ] 6.1 Create RankingService
+    - Implement setRanking with validation (1-10 range)
+    - Implement getRanking, getUserRankings methods
+    - Implement removeRanking method
+    - Implement getUserStats for profile statistics
+    - _Requirements: 4.1, 4.2, 4.3, 4.4, 8.1, 8.2_
+  - [ ]\* 6.2 Write property tests for ranking validation
+    - **Property 9: Ranking Validation and Storage**
+    - **Validates: Requirements 4.1, 4.2, 4.3, 4.4**
+  - [ ]\* 6.3 Write property tests for ranking idempotence
+    - **Property 10: Ranking Update Idempotence**
+    - **Validates: Requirements 4.1, 4.2**
+  - [ ] 6.4 Create ranking GraphQL resolvers
+    - Implement setRanking mutation
+    - Implement removeRanking mutation
+    - Implement myRankings query
+    - Implement getRanking query
+    - Wire userRanking field resolver on MediaItem type
+    - _Requirements: 4.1, 4.2, 4.3, 3.4, 10.1, 10.2_
+
+- [ ] 7. Checkpoint - Ensure ranking tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [ ] 8. Implement list management
+  - [ ] 8.1 Create ListService
+    - Implement createList with private default visibility
+    - Implement updateList, deleteList methods
+    - Implement addItem, removeItem with idempotency
+    - Implement reorderItems method
+    - Implement getList with access control check
+    - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7_
+  - [ ]\* 8.2 Write property tests for list operations
+    - **Property 11: List Operations Correctness**
+    - **Validates: Requirements 5.1, 5.2, 5.3, 5.5, 5.6**
+  - [ ]\* 8.3 Write property tests for list visibility access control
+    - **Property 12: List Visibility Access Control**
+    - **Validates: Requirements 5.4, 5.7**
+  - [ ] 8.4 Create list GraphQL resolvers
+    - Implement createList, updateList, deleteList mutations
+    - Implement addToList, removeFromList mutations
+    - Implement reorderListItems mutation
+    - Implement myLists, getList, getPublicList queries
+    - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 10.1, 10.2_
+
+- [ ] 9. Implement watchlist management
+  - [ ] 9.1 Create WatchlistService
+    - Implement getWatchlist method
+    - Implement addItem, removeItem with idempotency
+    - Implement isInWatchlist check
+    - Implement createDefaultWatchlist for new users
+    - Ensure items ordered by addedAt descending
+    - _Requirements: 6.1, 6.2, 6.4, 6.5_
+  - [ ]\* 9.2 Write property tests for watchlist operations
+    - **Property 13: Watchlist Operations Correctness**
+    - **Validates: Requirements 6.1, 6.2, 6.4**
+  - [ ]\* 9.3 Write property tests for default watchlist creation
+    - **Property 14: Default Watchlist Creation**
+    - **Validates: Requirements 6.5**
+  - [ ] 9.4 Create watchlist GraphQL resolvers
+    - Implement addToWatchlist, removeFromWatchlist mutations
+    - Implement myWatchlist query
+    - Wire isInWatchlist field resolver on MediaItem type
+    - _Requirements: 6.1, 6.2, 6.4, 3.5, 10.1, 10.2_
+
+- [ ] 10. Implement recommendation engine
+  - [ ] 10.1 Create RecommendationService
+    - Fetch user's highly-ranked items (score >= 7)
+    - Query TMDB recommendations for each high-ranked item
+    - Filter out already-ranked and watchlisted items
+    - Implement popular fallback for users with few rankings
+    - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5_
+  - [ ]\* 10.2 Write property tests for recommendation exclusion
+    - **Property 15: Recommendation Exclusion**
+    - **Validates: Requirements 7.3, 7.4**
+  - [ ] 10.3 Create recommendation GraphQL resolver
+    - Implement getRecommendations query
+    - _Requirements: 7.1, 10.1_
+
+- [ ] 11. Implement user profile and statistics
+  - [ ] 11.1 Extend UserService with statistics
+    - Calculate total rankings count
+    - Calculate average ranking score
+    - Determine favorite genres from high-ranked items
+    - Fetch recent ranking activity
+    - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5_
+  - [ ]\* 11.2 Write property tests for user statistics accuracy
+    - **Property 16: User Statistics Accuracy**
+    - **Validates: Requirements 8.1, 8.2, 8.3**
+  - [ ] 11.3 Create user profile GraphQL resolver
+    - Implement stats field resolver on User type
+    - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 10.1_
+
+- [ ] 12. Checkpoint - Ensure all API tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [ ] 13. Configure AWS Lambda deployment
+  - [ ] 13.1 Set up serverless.yml for Lambda deployment
+    - Configure function handler
+    - Set up environment variables for MongoDB URI, JWT secret, TMDB API key
+    - Configure API Gateway integration
+    - _Requirements: 10.5_
+
+- [ ] 14. Set up Next.js frontend package
+  - [ ] 14.1 Initialize Next.js app with App Router
+    - Create package with Next.js 14+ and TypeScript
+    - Configure Tailwind CSS for styling
+    - Set up project structure (app/, components/, lib/)
+    - _Requirements: 11.1_
+  - [ ] 14.2 Create GraphQL client configuration
+    - Set up graphql-request client
+    - Configure to use /api/graphql proxy endpoint
+    - Create typed query/mutation hooks
+    - _Requirements: 11.2_
+
+- [ ] 15. Implement Netlify Functions proxy
+  - [ ] 15.1 Create GraphQL proxy function
+    - Read session cookie from request
+    - Translate session to JWT
+    - Forward request to GraphQL API with Authorization header
+    - Return response to client
+    - _Requirements: 1.5, 11.2_
+  - [ ]\* 15.2 Write property tests for cookie-to-JWT translation
+    - **Property 3: Cookie-to-JWT Translation Integrity**
+    - **Validates: Requirements 1.5, 11.2**
+  - [ ] 15.3 Create auth endpoint functions
+    - Implement /api/auth/register endpoint
+    - Implement /api/auth/login endpoint
+    - Implement /api/auth/logout endpoint
+    - Set HTTP-only session cookies
+    - _Requirements: 1.1, 1.3, 1.7, 11.6_
+  - [ ] 15.4 Create Google OAuth endpoint
+    - Implement /api/auth/google endpoint
+    - Validate Google token and create/link user
+    - Set HTTP-only session cookie
+    - _Requirements: 1.2, 1.4, 11.6_
+
+- [ ] 16. Build frontend authentication UI
+  - [ ] 16.1 Create auth pages and components
+    - Build login page with email/password form
+    - Build registration page
+    - Add Google OAuth button
+    - Create auth context for session state
+    - _Requirements: 1.1, 1.2, 1.3, 1.4, 11.6_
+  - [ ] 16.2 Implement protected route handling
+    - Create auth guard component
+    - Redirect unauthenticated users to login
+    - Handle session expiry
+    - _Requirements: 1.9_
+
+- [ ] 17. Build media search and discovery UI
+  - [ ] 17.1 Create search page with filters
+    - Build search input with debounced queries
+    - Create filter controls (genre, year range, media type)
+    - Display search results in grid layout
+    - Implement pagination
+    - _Requirements: 2.1, 2.2, 2.3, 2.5, 2.6, 2.7, 11.3_
+  - [ ] 17.2 Create media detail page
+    - Display title, overview, poster, release date, genres, runtime
+    - Show cast and crew information
+    - Display user's ranking if exists
+    - Show watchlist status with toggle button
+    - Add ranking input component
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 11.3_
+  - [ ] 17.3 Create MediaCard component
+    - Display poster, title, year, rating
+    - Show user's ranking badge if ranked
+    - Add quick-action buttons (add to watchlist, add to list)
+    - _Requirements: 3.1, 9.4, 11.3_
+
+- [ ] 18. Build ranking and list management UI
+  - [ ] 18.1 Create ranking input component
+    - Build 1-10 scale selector
+    - Handle ranking submission and updates
+    - Show current ranking state
+    - _Requirements: 4.1, 4.2, 11.4_
+  - [ ] 18.2 Create lists management page
+    - Display all user lists with item counts
+    - Create new list form
+    - Edit list details (name, description, visibility)
+    - Delete list with confirmation
+    - _Requirements: 5.1, 5.4, 5.5, 5.8, 11.3_
+  - [ ] 18.3 Create list detail page
+    - Display list items with drag-and-drop reordering
+    - Remove items from list
+    - Share public list link
+    - _Requirements: 5.2, 5.3, 5.6, 5.7, 11.3_
+  - [ ] 18.4 Create watchlist page
+    - Display watchlist items (newest first)
+    - Remove items from watchlist
+    - Link to media detail pages
+    - _Requirements: 6.1, 6.2, 6.4, 11.3_
+
+- [ ] 19. Build recommendations and profile UI
+  - [ ] 19.1 Create recommendations page
+    - Display personalized recommendations
+    - Show fallback message for new users
+    - Quick actions to add to watchlist or rank
+    - _Requirements: 7.1, 7.5, 11.3_
+  - [ ] 19.2 Create user profile page
+    - Display user statistics (total rankings, average score)
+    - Show favorite genres
+    - List all custom lists with counts
+    - Display recent ranking activity
+    - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 11.3_
+
+- [ ] 20. Add TMDB attribution and final polish
+  - [ ] 20.1 Add TMDB attribution
+    - Add TMDB logo and attribution text to footer
+    - Link to TMDB website
+    - _Requirements: 9.9_
+  - [ ] 20.2 Implement loading states and error handling
+    - Add loading skeletons for async content
+    - Create error boundary components
+    - Display user-friendly error messages
+    - _Requirements: 11.4, 11.5_
+
+- [ ] 21. Configure Netlify deployment
+  - [ ] 21.1 Set up netlify.toml configuration
+    - Configure build command and publish directory
+    - Set up functions directory
+    - Configure environment variables
+    - Set up redirects for SPA routing
+    - _Requirements: 11.1_
+
+- [ ] 22. Final checkpoint - Full integration test
+  - Ensure all tests pass, ask the user if questions arise.
+  - Verify end-to-end flows work correctly
+
+## Notes
+
+- Tasks marked with `*` are optional property-based tests that can be skipped for faster MVP
+- Each task references specific requirements for traceability
+- Checkpoints ensure incremental validation
+- Property tests validate universal correctness properties
+- Unit tests validate specific examples and edge cases
